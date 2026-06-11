@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlaylistShuffle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+
+  <!-- Confetti canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"/>
+          <line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/>
+          <line x1="15" y1="15" x2="21" y2="21"/>
+        </svg>
+      </div>
+      <span class="logo-text">PlaylistShuffle</span>
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="Settings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ── Views ── -->
+  <div class="views">
+
+    <!-- View: Setup / Settings -->
+    <div class="view" id="view-setup">
+      <div class="setup-hero">
+        <div class="setup-icon">🎲</div>
+        <h2>YouTube API Key</h2>
+        <p>Required to fetch playlist videos. Your key stays on your device — it's never sent anywhere except directly to YouTube's API.</p>
+      </div>
+      <div class="form-group">
+        <label for="apiKeyInput">API Key</label>
+        <div class="input-row">
+          <input type="password" id="apiKeyInput" placeholder="AIza…" autocomplete="off" spellcheck="false" />
+          <button class="icon-btn" id="toggleKeyVisibility" title="Show/hide key">
+            <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <span class="field-hint">
+          <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Get a free API key →</a>
+        </span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="saveApiKeyBtn">Save Key</button>
+        <button class="btn btn-ghost" id="clearApiKeyBtn">Clear</button>
+      </div>
+      <div id="setupStatus" class="status-msg"></div>
+    </div>
+
+    <!-- View: Main Randomizer -->
+    <div class="view hidden" id="view-main">
+
+      <!-- Auto-detected playlist card -->
+      <div id="playlistCard" class="video-card hidden">
+        <img id="playlistThumb" class="video-thumb" src="" alt="" />
+        <div class="video-meta">
+          <div class="video-title" id="playlistTitle"></div>
+          <div class="video-channel" id="playlistChannel"></div>
+          <div class="video-stats">
+            <span class="stat"><span id="playlistCount">–</span> videos</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- No playlist detected state -->
+      <div id="noPlaylistState" class="no-video-state hidden">
+        <div class="no-video-icon">🎵</div>
+        <p>Open a YouTube playlist to auto-detect it here</p>
+        <button class="btn btn-sm btn-primary" id="refreshPlaylistBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:5px"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Detect Current Playlist
+        </button>
+      </div>
+
+      <!-- Detecting state -->
+      <div id="detectingState" class="detecting-state hidden">
+        <div class="spinner"></div>
+        <span>Detecting playlist…</span>
+      </div>
+
+      <!-- Options -->
+      <details class="filters-panel" id="optionsPanel">
+        <summary class="filters-toggle">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Options
+        </summary>
+        <div class="filters-body">
+          <div class="form-group">
+            <label for="pickCount">Videos to pick</label>
+            <input type="number" id="pickCount" value="1" min="1" max="50" />
+          </div>
+          <div class="form-group">
+            <label for="fetchLimit">Max videos to load</label>
+            <select id="fetchLimit">
+              <option value="50">50 (fastest)</option>
+              <option value="200" selected>200</option>
+              <option value="500">500</option>
+              <option value="1000">1,000</option>
+              <option value="5000">All videos (slowest)</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <label class="toggle-label" for="avoidRecentToggle">Avoid recently played</label>
+            <label class="toggle">
+              <input type="checkbox" id="avoidRecentToggle" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <label class="toggle-label" for="autoPlayToggle">Open video on pick</label>
+            <label class="toggle">
+              <input type="checkbox" id="autoPlayToggle" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- CTA -->
+      <button class="btn btn-primary btn-full btn-pick" id="shuffleBtn" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"/>
+          <line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/>
+          <line x1="15" y1="15" x2="21" y2="21"/>
+        </svg>
+        Shuffle &amp; Pick
+      </button>
+
+      <!-- Loading state -->
+      <div id="loadingState" class="loading-state hidden">
+        <div class="spinner"></div>
+        <span id="loadingText">Loading playlist…</span>
+      </div>
+
+      <!-- Slot machine animation -->
+      <div id="slotMachine" class="slot-machine hidden">
+        <div class="slot-header">
+          <div class="slot-title">🎲 Picking Random Video…</div>
+          <div class="slot-subtitle">Shuffling through your playlist</div>
+        </div>
+        <div class="slot-reel-wrapper">
+          <div class="slot-reel" id="slotReel"></div>
+          <div class="slot-overlay top"></div>
+          <div class="slot-overlay bottom"></div>
+          <div class="slot-highlight"></div>
+        </div>
+        <div class="slot-progress">
+          <div class="slot-progress-bar" id="slotProgressBar"></div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="resultsSection" class="results-section hidden">
+        <div class="results-header">
+          <div class="results-title">
+            🎲 <span id="resultsCount">1</span> Random Video<span id="resultsPluralS"></span>
+          </div>
+          <div class="results-meta" id="resultsMeta"></div>
+        </div>
+        <div id="videoList" class="winners-list"></div>
+        <div class="results-actions">
+          <button class="btn btn-primary" id="reshuffleBtn">Shuffle Again</button>
+          <button class="btn btn-ghost" id="copyResultsBtn">Copy List</button>
+        </div>
+      </div>
+
+      <!-- Pool info -->
+      <div id="poolInfo" class="pool-info hidden">
+        Loaded: <strong id="poolCount">0</strong> videos
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Footer links ── -->
+  <footer class="ext-footer">
+    <a href="https://theytcommentfinder.com" target="_blank">theytcommentfinder.com</a>
+    <span class="footer-sep">·</span>
+    <a href="https://theytcommentfinder.com/youtube-playlist-randomizer" target="_blank">Use Online Free</a>
+  </footer>
+
+  <!-- ── Toast ── -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
